@@ -30,7 +30,7 @@ if __name__ == "__main__":
     # 1. Run upstream pipelines to get the final chunks
     print("Running upstream pipelines to prepare chunks...")
     cleaned_docs = process_cleaning_pipeline(csv_file)
-    chunks = chunk_human_rights_documents(cleaned_docs, chunk_size=1000, chunk_overlap=200)
+    chunks = chunk_human_rights_documents(cleaned_docs, chunk_size=1500, chunk_overlap=300)
     
     # 2. Build and persist ChromaDB using the free local model
     print("\nBuilding ChromaDB Vector Store with Free Embeddings...")

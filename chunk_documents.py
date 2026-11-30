@@ -4,7 +4,7 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from clean_and_enrich import process_cleaning_pipeline
 
-def chunk_human_rights_documents(documents: list, chunk_size: int = 1000, chunk_overlap: int = 200):
+def chunk_human_rights_documents(documents: list, chunk_size: int = 1500, chunk_overlap: int = 300):
     """
     Splits cleaned legal documents into manageable chunks using RecursiveCharacterTextSplitter 
     while preserving enriched metadata and generating unique chunk IDs.
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     
     # 2. Run the chunking pipeline
     print("\nStarting document chunking process...")
-    chunks = chunk_human_rights_documents(cleaned_docs, chunk_size=1000, chunk_overlap=200)
+    chunks = chunk_human_rights_documents(cleaned_docs, chunk_size=1500, chunk_overlap=300)
     
     # 3. Quick verification of the first chunk
     if chunks:

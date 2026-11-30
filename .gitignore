@@ -1,5 +1,36 @@
-.venv/
-chroma_db/
+
+# Python
 __pycache__/
-.env
 *.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Chroma vector databases
+chroma_db/
+chroma_db_backup/
+
+# Raw experiment runs
+advanced_retrieval_runs/
+prompt_runs/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
