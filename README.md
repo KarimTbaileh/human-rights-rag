@@ -1,138 +1,229 @@
-# ⚖️ Offline Human Rights Legal Assistant (RAG Pipeline)
+# ⚖️ Human Rights Legal Assistant — Local RAG Pipeline
 
-An end-to-end, fully offline **Retrieval-Augmented Generation (RAG)** architecture designed to query, process, and cite international human rights agreements and legal conventions. 
+An end-to-end Retrieval-Augmented Generation (RAG) application for querying international human rights declarations, agreements and legal conventions. The system combines hybrid retrieval with evidence-grounded prompting and traceable source citations.
 
-Built with **LangChain**, **ChromaDB**, **Sentence-Transformers**, and **Qwen2.5-Coder:7b** via **Ollama**, this system prioritizes **zero-hallucination legal accuracy**, data privacy, and source traceability.
+Built with LangChain, ChromaDB, Sentence-Transformers, Ollama and Streamlit. Retrieval and answer generation run locally after the documents and models have been prepared. Initial web ingestion and model downloads require internet access.
 
----
+## Key Features
 
-## 🚀 Key Features
+- Asynchronous web ingestion and legal text cleaning with metadata enrichment.
+- Hybrid retrieval combining dense semantic search and BM25 keyword search through Reciprocal Rank Fusion (RRF).
+- Optimized document chunking: 1,500 characters with 300 characters of overlap.
+- Top-10 passage retrieval, with neural reranking disabled by default following experimental evaluation.
+- Strict JSON prompting with separate system and human messages, explicit grounding rules and source identifiers.
+- Missing-information handling, including partial answers and abstention when evidence is insufficient.
+- Streamlit chat interface displaying retrieved passage IDs, titles, chunk IDs, text and original source links.
+- Reproducible retrieval and prompting evaluation scripts.
 
-- **🔒 100% Offline & Private:** Operates entirely locally without relying on external APIs.
-- **🌐 Asynchronous Web Ingestion:** Dynamically fetches and extracts structured clean text from web-based legal URLs using `AsyncHtmlLoader` and `BeautifulSoup`.
-- **🔍 Hybrid Retrieval System:** Combines **Dense Semantic Search** (via ChromaDB) and **Sparse Keyword Search** (via BM25) for high-recall accuracy.
-- **🎯 Neural Cross-Encoder Reranking:** Filters and re-ranks retrieve chunks to select only the top 3 most relevant legal passages.
-- **📌 Source Traceability (Metadata):** Enriches every generated answer with direct links (`URLs`) and document titles (`Titles`) from the original dataset.
-- **💬 Interactive UI:** Seamless chat interface built with **Streamlit**.
+## System Architecture
 
----
-
-## 🏗️ System Architecture & 9-Stage Development Lifecycle
-
-The system architecture follows a modular, 9-stage pipeline:
-
+```text
+CSV of legal document URLs and titles
+    |
+    v
+Asynchronous ingestion -> Cleaning and metadata enrichment
+    |
+    v
+Recursive text splitting (1500 characters / 300 overlap)
+    |
+    v
+all-MiniLM-L6-v2 embeddings + ChromaDB
+    |
+User question
+    |
+    +--> Dense semantic search
+    +--> BM25 keyword search (same indexed passages)
+    |
+    v
+Reciprocal Rank Fusion (RRF) -> Top 10 passages
+    |
+    v
+Structured JSON context (source IDs, titles, metadata, text)
+    |
+    v
+Separate system and human messages (Strict JSON)
+    |
+    v
+Qwen2.5-Coder:7b via local Ollama
+    |
+    v
+Evidence-grounded answer + retrieved sources (Streamlit)
 ```
-[CSV URLs & Titles]
-       │
-       ▼
-[01/02. Async Ingestion (AsyncHtmlLoader + BeautifulSoup)]
-       │
-       ▼
-[03. Cleaning & Metadata Enrichment]
-       │
-       ▼
-[04. Text Chunking (RecursiveCharacterTextSplitter)]
-       │
-       ▼
-[05. Embeddings & Vector Store (all-MiniLM-L6-v2 + ChromaDB)]
-       │
-       ▼
-[06. Hybrid Retrieval (Dense ChromaDB + Sparse BM25)]
-       │
-       ▼
-[07. Cross-Encoder Reranking (ms-marco-MiniLM)]
-       │
-       ▼
-[08. Strict Prompting & LLM Generation (Qwen2.5-Coder:7b via Ollama)]
-       │
-       ▼
-[09. Evaluation & Streamlit UI (app.py)]
-```
 
----
+The Cross-Encoder reranker remains available for experiments but is not used in the default application pipeline.
 
-## 📁 Repository Structure
+## Recommended Configuration
+
+| Component | Selected configuration |
+|---|---|
+| Embedding model | `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions) |
+| Vector store | ChromaDB |
+| Retrieval | Hybrid: dense + BM25 |
+| Fusion | Reciprocal Rank Fusion (constant = 60) |
+| Chunk size | 1500 characters |
+| Chunk overlap | 300 characters |
+| Top-K | 10 |
+| Additional similarity cutoff | Disabled |
+| Neural reranking | Disabled by default |
+| Prompt strategy | `strict_json` |
+| Generator | `qwen2.5-coder:7b` via Ollama |
+| Experiment generation settings | Temperature 0, seed 42, context window 16384, output limit 512 tokens |
+| Interface | Streamlit |
+
+## Task 1 — Retrieval Optimization
+
+The initial evaluation compared five retrieval methods: Similarity Search, BM25, MMR, Similarity Threshold Search and Hybrid RRF. A total of 27 configurations were tested on eight questions (216 query-level experiments). Advanced experiments compared five chunking configurations over a common corpus of 161 legal documents and evaluated neural reranking.
+
+### Chunking results (Hybrid RRF, K=10, before reranking)
+
+| Chunk size / overlap | Precision@10 | MRR | Hit Rate | Mean retrieval latency |
+|---|---:|---:|---:|---:|
+| 500 / 100 | 7.5% | 0.4063 | 50% | 39.47 ms |
+| 1000 / 100 | 10% | 0.4479 | 75% | 24.57 ms |
+| 1000 / 200 | 10% | 0.4345 | 75% | 27.17 ms |
+| 1000 / 300 | 10% | 0.4031 | 87.5% | 31.33 ms |
+| **1500 / 300** | **12.5%** | **0.5094** | **87.5%** | **21.81 ms** |
+
+The selected configuration improves Hit Rate by 12.5 percentage points over the rebuilt 1000/200 baseline. Reranking did not improve Hit Rate@3 across the tested chunk configurations and increased latency, so it is disabled by default.
+
+See [Retrieval Report](retrieval_report.md) for methodology, detailed comparisons and limitations.
+
+## Task 2 — Prompt Engineering
+
+Five strategies were evaluated using the same model and fixed retrieved context: Baseline, Separated Messages, Strict Plain, Strict JSON and Few-Shot. Twelve cases (eight legal questions and four controlled stress cases) produced 60 generated answers. Stress cases covered empty context, wrong legal source, partial evidence and prompt injection.
+
+| Strategy | Observed unsupported-claim rate | Groundedness /2 | Correctness /2 | Completeness /2 |
+|---|---:|---:|---:|---:|
+| Baseline | 16.67% | 1.67 | 1.50 | 1.25 |
+| Separated | 16.67% | 1.67 | 1.50 | 1.17 |
+| Strict Plain | 16.67% | 1.67 | 1.50 | 1.33 |
+| **Strict JSON** | **0%** | **2.00** | **1.92** | **1.75** |
+| Few-Shot | 8.33% | 1.83 | 1.67 | 1.67 |
+
+Strict JSON was selected because the review found no unsupported substantive legal claims among its 12 answers, with the highest grounding and correctness scores. Citation quality improved from 0.50 to 1.83 out of 2, while mean generation latency increased from 8.04 to 9.09 seconds. One incorrect citation was identified despite the relevant information being present elsewhere in the supplied context. Few-Shot performed better on missing-information handling, but Strict JSON was preferred under the conservative evaluation priorities.
+
+See [Prompt Report](prompt_report.md) and [Experiment Protocol](PROMPT_EXPERIMENT.md).
+
+## Repository Structure
 
 ```text
 human-rights-rag/
-├── chroma_db/                     # Vector store database directory (Git-ignored)
-├── .venv/                         # Virtual environment (Git-ignored)
-├── human_rights_links-2.csv       # Source dataset containing legal URLs and Titles
-├── ingest_documents.py            # Stage 02: Asynchronous web document ingestion
-├── clean_and_enrich.py            # Stage 03: HTML cleaning and metadata mapping
-├── chunk_documents.py             # Stage 04: Legal text chunking
-├── vector_store.py                # Stage 05: Embeddings & ChromaDB vector database integration
-├── hybrid_retriever.py            # Stage 06: BM25 + Semantic Hybrid Retriever
-├── reranker.py                    # Stage 07: Cross-encoder reranker model integration
-├── rag_chain.py                   # Stage 08: LangChain setup with Ollama local LLM
-├── evaluate_rag.py                # Stage 09: System evaluation & metric benchmarking
-├── rag_chatbot.py                 # Chatbot execution engine
-├── app.py                         # Stage 09: Streamlit Graphical User Interface
-├── requirements.txt               # Dependency configuration file
-└── README.md                      # Project documentation
+├── human_rights_links-2.csv       # Legal document URLs and titles
+├── ingest_documents.py           # Web ingestion
+├── clean_and_enrich.py            # Cleaning and metadata
+├── chunk_documents.py            # Text splitting
+├── vector_store.py               # Embedding and index creation
+├── hybrid_retriever.py           # Five retrieval methods and RRF
+├── reranker.py                   # Optional experimental reranker
+├── prompt_strategies.py           # Five prompting strategies
+├── rag_chain.py                   # Local RAG generation
+├── app.py                         # Streamlit interface
+├── evaluate_retrieval.py          # Initial retrieval experiments
+├── evaluate_advanced_retrieval.py # Chunking and reranking experiments
+├── evaluate_prompts.py            # Prompt experiments
+├── prompt_cases.json              # Fixed contexts and test questions
+├── summarize_prompt_review.py     # Review aggregation
+├── retrieval_results.csv          # Initial query-level results
+├── retrieval_summary.csv          # Initial configuration summary
+├── retrieval_passages.csv         # Retrieved evidence
+├── retrieval_report.md            # Task 1 report
+├── prompt_report.md               # Task 2 report
+├── PROMPT_EXPERIMENT.md            # Prompt evaluation protocol
+├── results/                       # Selected advanced and prompt results
+├── .gitignore
+└── README.md
 ```
 
----
+Local databases, virtual environments, secrets, backup databases and raw experiment-run directories are excluded from Git. Original project utilities are retained. The tree shows the intended submission layout, including the report and results files to be copied into the repository.
 
-## 🛠️ Models & Frameworks Used
-
-| Component | Tool / Model | Description |
-| :--- | :--- | :--- |
-| **Orchestration** | `LangChain` | Framework for chaining loaders, splitters, retrievers, and LLMs. |
-| **Ingestion** | `AsyncHtmlLoader` + `BeautifulSoup` | Asynchronous web scraping and HTML text extraction. |
-| **Embedding Model** | `sentence-transformers/all-MiniLM-L6-v2` | Converts legal chunks into 384-dimensional dense vectors. |
-| **Vector Store** | `ChromaDB` | Lightweight local vector database. |
-| **Reranker** | `Cross-Encoder / ms-marco-MiniLM` | Neural re-ranking for maximum contextual precision. |
-| **LLM (Generator)** | `qwen2.5-coder:7b` (via `Ollama`) | Local LLM tuned with strict system prompt to eliminate hallucination. |
-| **User Interface** | `Streamlit` | Web interface displaying chats and metadata citation source links. |
-
----
-
-## ⚙️ Installation & Local Setup
+## Installation and Local Setup
 
 ### 1. Prerequisites
-- **Python 3.10+**
-- **Ollama** installed and running on your local machine.
 
-### 2. Pull the LLM Model
-Ensure the Ollama server is active, then pull the target model:
-```bash
-ollama pull qwen2.5-coder:7b
-```
+- Python 3.10 or newer (use a version compatible with the installed dependencies).
+- Ollama installed and running.
+- Internet access for initial dependency/model downloads and document ingestion.
 
-### 3. Clone Repository & Setup Virtual Environment
-```bash
-git clone https://github.com/your-username/human-rights-rag.git
-cd human-rights-rag
+### 2. Prepare the environment
 
-# Create and activate virtual environment
+From the cloned repository directory, run in Windows PowerShell:
+
+```powershell
 python -m venv .venv
-
-# On Windows (PowerShell):
-.venv\Scripts\Activate
-
-# Install dependencies
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 ```
 
----
+If the repository includes a verified `requirements.txt`, install it with:
 
-## 🏃 Running the Application
+```powershell
+python -m pip install -r requirements.txt
+```
 
-1. **Ingest and Process Data (If running for the first time):**
-   ```bash
-   python ingest_documents.py
-   python clean_and_enrich.py
-   python chunk_documents.py
-   python vector_store.py
-   ```
+Otherwise, the core dependencies can be installed as follows (this is a starting list, not a verified version lock):
 
-2. **Launch the Streamlit UI:**
-   ```bash
-   streamlit run app.py
-   ```
+```powershell
+python -m pip install langchain langchain-core langchain-community langchain-chroma langchain-huggingface langchain-ollama langchain-text-splitters chromadb sentence-transformers rank-bm25 streamlit beautifulsoup4 aiohttp pandas python-dotenv
+```
 
-3. Open your browser at `http://localhost:8501`.
+### 3. Download the local language model
 
----
+```powershell
+ollama pull qwen2.5-coder:7b
+ollama list
+```
 
+### 4. Prepare the vector database
+
+On a fresh installation, build the index using the updated chunking configuration (1500/300):
+
+```powershell
+python vector_store.py
+```
+
+This requires access to the legal document URLs during ingestion and may download the embedding model on its first use. An existing compatible index can be reused. Do not append a new chunk configuration to an older index; back up the old index before rebuilding.
+
+### 5. Run the application
+
+```powershell
+python rag_chain.py
+streamlit run app.py
+```
+
+Open http://localhost:8501 in your browser.
+
+If Ollama fails to initialize CUDA, test the model independently using `ollama run qwen2.5-coder:7b`. A smaller context window or CPU execution may help diagnose the issue. Verify that the full input fits before changing the context window; such changes differ from the benchmark settings.
+
+## Reproduce the Experiments
+
+```powershell
+# Initial retrieval configurations (requires a prepared index)
+python evaluate_retrieval.py
+
+# Advanced chunking and reranking experiments
+python evaluate_advanced_retrieval.py --mode all
+
+# Prompt experiments using fixed contexts (requires Ollama, not ChromaDB)
+python evaluate_prompts.py
+```
+
+Advanced retrieval runs are saved under `advanced_retrieval_runs/`; prompt runs are saved under `prompt_runs/`. After reviewing the generated answers against their supplied passages and completing `prompt_review.csv`, aggregate the scores:
+
+```powershell
+python summarize_prompt_review.py "prompt_runs/<run-folder>"
+```
+
+Replace `<run-folder>` with the actual folder name. Preserve the historical index/corpus for exact comparisons; rerunning retrieval on a rebuilt index or changing model settings can produce different results.
+
+## Limitations and Responsible Use
+
+- The retrieval evaluation used eight questions and provisional title/keyword relevance labels. An 87.5% Hit Rate means seven of eight questions retrieved at least one provisionally relevant passage; it is not answer accuracy.
+- Prompt results are based on 12 cases per strategy and assistant-assisted review, not independent legal-expert validation. The observed 0% unsupported-claim rate for Strict JSON does not guarantee hallucination-free answers.
+- Source IDs help users inspect evidence but do not guarantee citation correctness. The application displays retrieved passages, not independently verified citations.
+- The selected configuration is recommended for the tested application, not proven optimal across all datasets and models.
+- This application is an educational legal information assistant, not a substitute for professional legal advice. Verify important claims against original legal documents.
+
+## References
+
+- [Prompt Engineering Patterns for Successful RAG Implementations](https://shittuolumide.medium.com/prompt-engineering-patterns-for-successful-rag-implementations-b2707103ab56)
+- [StackAI — Prompt Engineering for RAG Pipelines](https://www.stackai.com/blog/prompt-engineering-for-rag-pipelines-the-complete-guide-to-prompt-engineering-for-retrieval-augmented-generation)
