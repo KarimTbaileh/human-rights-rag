@@ -1,0 +1,36 @@
+# Task 3 evaluation dependencies (installed ON TOP of the existing project environment).
+# Verified on Windows 11, Python 3.14.3, Ollama 0.40.21.
+#
+# Ragas 0.4.4 lists scikit-network as a dependency, but scikit-network has no
+# Python 3.14 Windows wheel and fails to build without Microsoft C++ Build Tools.
+# Ragas only imports it lazily for test-set generation (ragas/testset/graph.py),
+# which this project does not use. Install in two steps:
+#
+#   uv pip install -r evaluation/requirements-evaluation.txt
+#   uv pip install --no-deps ragas==0.4.4
+#
+# (with plain pip:  python -m pip install -r ...  and  python -m pip install --no-deps ragas==0.4.4)
+#
+# langchain-core / langchain-protocol are pinned to the versions the application
+# already used, so installing the evaluation tools changes no existing package.
+
+langchain-core==1.7.4
+langchain-protocol==0.0.20
+
+datasets==5.2.0
+tiktoken==0.14.0
+nest-asyncio==1.6.0
+appdirs==1.4.4
+diskcache==5.6.3
+instructor==1.18.0
+openai==3.65.0          # client library only: used to call Ollama's LOCAL OpenAI-compatible endpoint
+langchain-openai==1.7.3
+typer==0.27.3
+rich==15.0.0
+tenacity==9.2.1
+networkx==3.7
+pillow==13.0.0
+httpx==0.28.1
+
+# Installed separately with --no-deps (see above):
+# ragas==0.4.4

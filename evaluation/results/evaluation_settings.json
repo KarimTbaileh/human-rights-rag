@@ -1,0 +1,239 @@
+{
+  "generated_at": "2026-12-05T18:14:25+00:00",
+  "python": "3.14.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "ragas": "0.4.4",
+    "langchain": "1.4.8",
+    "langchain-core": "1.7.4",
+    "langchain-community": "0.4.2",
+    "langchain-ollama": "1.1.0",
+    "langchain-chroma": "1.1.0",
+    "langchain-huggingface": "1.2.3",
+    "langchain-openai": "1.7.3",
+    "chromadb": "1.5.9",
+    "sentence-transformers": "6.2.0",
+    "torch": "2.15.0",
+    "transformers": "5.22.1",
+    "rank-bm25": "0.2.2",
+    "openai": "3.65.0",
+    "instructor": "1.18.0",
+    "datasets": "5.2.0",
+    "streamlit": "1.67.0",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "pydantic": "2.14.2"
+  },
+  "ollama_version": "0.40.21",
+  "configurations": {
+    "A_baseline_K10_depth30": {
+      "retrieval_method": "hybrid",
+      "top_k": 10,
+      "fetch_k": 30,
+      "rerank": false,
+      "persist_directory": "./chroma_db",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "chunk_size": 1500,
+      "chunk_overlap": 300,
+      "model_name": "qwen2.5-coder:7b",
+      "prompt_strategy": "strict_json",
+      "temperature": 0.0,
+      "seed": 42,
+      "num_ctx": 8192,
+      "num_predict": 512
+    },
+    "B_K5_depth30": {
+      "retrieval_method": "hybrid",
+      "top_k": 5,
+      "fetch_k": 30,
+      "rerank": false,
+      "persist_directory": "./chroma_db",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "chunk_size": 1500,
+      "chunk_overlap": 300,
+      "model_name": "qwen2.5-coder:7b",
+      "prompt_strategy": "strict_json",
+      "temperature": 0.0,
+      "seed": 42,
+      "num_ctx": 8192,
+      "num_predict": 512
+    },
+    "C_K8_depth30": {
+      "retrieval_method": "hybrid",
+      "top_k": 8,
+      "fetch_k": 30,
+      "rerank": false,
+      "persist_directory": "./chroma_db",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "chunk_size": 1500,
+      "chunk_overlap": 300,
+      "model_name": "qwen2.5-coder:7b",
+      "prompt_strategy": "strict_json",
+      "temperature": 0.0,
+      "seed": 42,
+      "num_ctx": 8192,
+      "num_predict": 512
+    },
+    "D_K10_depth20": {
+      "retrieval_method": "hybrid",
+      "top_k": 10,
+      "fetch_k": 20,
+      "rerank": false,
+      "persist_directory": "./chroma_db",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "chunk_size": 1500,
+      "chunk_overlap": 300,
+      "model_name": "qwen2.5-coder:7b",
+      "prompt_strategy": "strict_json",
+      "temperature": 0.0,
+      "seed": 42,
+      "num_ctx": 8192,
+      "num_predict": 512
+    },
+    "E_K10_depth50": {
+      "retrieval_method": "hybrid",
+      "top_k": 10,
+      "fetch_k": 50,
+      "rerank": false,
+      "persist_directory": "./chroma_db",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "chunk_size": 1500,
+      "chunk_overlap": 300,
+      "model_name": "qwen2.5-coder:7b",
+      "prompt_strategy": "strict_json",
+      "temperature": 0.0,
+      "seed": 42,
+      "num_ctx": 8192,
+      "num_predict": 512
+    }
+  },
+  "judge": {
+    "model": "qwen2.5-coder-7b-judge8k",
+    "base_model": "qwen2.5-coder:7b",
+    "num_ctx": 8192,
+    "max_tokens": 2048,
+    "temperature": 0.0,
+    "base_url": "http://localhost:11434/v1",
+    "request_timeout_s": 600,
+    "client_max_retries": 1,
+    "metric_timeout_s": 1500,
+    "embeddings": "sentence-transformers/all-MiniLM-L6-v2",
+    "answer_relevancy_strictness": 1
+  },
+  "ragas_metrics": [
+    "faithfulness",
+    "answer_relevancy",
+    "context_precision",
+    "context_recall",
+    "factual_correctness"
+  ],
+  "metric_applicability": {
+    "answerable": [
+      "faithfulness",
+      "answer_relevancy",
+      "context_precision",
+      "context_recall",
+      "factual_correctness"
+    ],
+    "partial": [
+      "faithfulness",
+      "answer_relevancy",
+      "context_precision",
+      "context_recall",
+      "factual_correctness"
+    ],
+    "false_premise": [
+      "faithfulness",
+      "context_precision",
+      "context_recall",
+      "factual_correctness"
+    ],
+    "unanswerable": []
+  },
+  "selection": {
+    "rule": "Pre-declared selection rule (written before results were seen):\n1. A candidate must not handle fewer dev questions correctly (behaviour check) than the baseline.\n2. Its Ragas faithfulness and factual correctness must not drop by more than `min_gain`.\n3. It replaces the baseline if its quality score (mean of faithfulness, factual correctness,\n   answer relevancy, context recall) is at least `min_gain` higher, OR if the quality is\n   within `min_gain` and its median end-to-end latency is at least `min_speedup` lower.\nOtherwise the baseline is kept: with 9 dev questions, smaller differences are noise.",
+    "selected": "A_baseline_K10_depth30",
+    "reason": "baseline kept: no candidate met the pre-declared rule",
+    "quality_metrics": [
+      "faithfulness",
+      "factual_correctness",
+      "answer_relevancy",
+      "context_recall"
+    ],
+    "decisions": [
+      {
+        "config": "B_K5_depth30",
+        "quality_score": 0.667984425815693,
+        "baseline_quality_score": 0.6987225851241122,
+        "median_total_ms": 5771.0,
+        "baseline_median_total_ms": 11426.8,
+        "eligible": false,
+        "rejected_because": "fewer correct behaviours; factual_correctness drop 0.089"
+      },
+      {
+        "config": "C_K8_depth30",
+        "quality_score": 0.658559018509281,
+        "baseline_quality_score": 0.6987225851241122,
+        "median_total_ms": 8071.0,
+        "baseline_median_total_ms": 11426.8,
+        "eligible": false,
+        "rejected_because": "faithfulness drop 0.113; factual_correctness drop 0.053"
+      },
+      {
+        "config": "D_K10_depth20",
+        "quality_score": 0.6747622380205058,
+        "baseline_quality_score": 0.6987225851241122,
+        "median_total_ms": 8160.1,
+        "baseline_median_total_ms": 11426.8,
+        "eligible": false,
+        "rejected_because": "factual_correctness drop 0.070"
+      },
+      {
+        "config": "E_K10_depth50",
+        "quality_score": 0.6768135559144771,
+        "baseline_quality_score": 0.6987225851241122,
+        "median_total_ms": 11428.7,
+        "baseline_median_total_ms": 11426.8,
+        "eligible": false,
+        "rejected_because": "fewer correct behaviours"
+      }
+    ]
+  },
+  "dataset": {
+    "path": "evaluation\\evaluation_dataset.json",
+    "cases": 18,
+    "dev": [
+      "T3-01",
+      "T3-02",
+      "T3-03",
+      "T3-04",
+      "T3-05",
+      "T3-06",
+      "T3-07",
+      "T3-08",
+      "T3-09"
+    ],
+    "held_out": [
+      "T3-10",
+      "T3-11",
+      "T3-12",
+      "T3-13",
+      "T3-14",
+      "T3-15",
+      "T3-16",
+      "T3-17",
+      "T3-18"
+    ]
+  },
+  "judge_calls": {
+    "total": 450,
+    "max_prompt_tokens": 5329,
+    "suspected_truncations": 0,
+    "finish_reason_length": 0
+  },
+  "privacy": {
+    "RAGAS_DO_NOT_TRACK": "true",
+    "HF_HUB_OFFLINE": "1",
+    "judge_endpoint": "http://localhost:11434/v1"
+  }
+}

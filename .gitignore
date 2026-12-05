@@ -34,3 +34,8 @@ prompt_runs/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Task 3: local monitoring logs (may contain usage data) and evaluation caches
+monitoring/
+*.jsonl
+evaluation/cache/

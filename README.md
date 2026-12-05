@@ -62,12 +62,13 @@ The Cross-Encoder reranker remains available for experiments but is not used in 
 | Fusion | Reciprocal Rank Fusion (constant = 60) |
 | Chunk size | 1500 characters |
 | Chunk overlap | 300 characters |
-| Top-K | 10 |
+| Top-K | 10 (candidate depth 30; re-checked in Task 3) |
 | Additional similarity cutoff | Disabled |
 | Neural reranking | Disabled by default |
 | Prompt strategy | `strict_json` |
 | Generator | `qwen2.5-coder:7b` via Ollama |
-| Experiment generation settings | Temperature 0, seed 42, context window 16384, output limit 512 tokens |
+| Application generation settings (current, `rag_config.py`) | Temperature 0, seed 42, **context window 8192**, output limit 512 tokens |
+| Historical Task 2 prompt-experiment settings | Temperature 0, seed 42, context window 16384 (`evaluate_prompts.py` default), output limit 512 tokens |
 | Interface | Streamlit |
 
 ## Task 1 — Retrieval Optimization
@@ -104,6 +105,37 @@ Strict JSON was selected because the review found no unsupported substantive leg
 
 See [Prompt Report](prompt_report.md) and [Experiment Protocol](PROMPT_EXPERIMENT.md).
 
+## Task 3 — Evaluation, Monitoring and Configuration Experiments
+
+The full application pipeline was evaluated end-to-end with **Ragas 0.4.4** using a **local**
+Ollama judge (no cloud API) plus deterministic retrieval and behaviour metrics, on 18 verified
+questions (9 dev / 9 held-out, split fixed in advance). Five configurations were compared on dev:
+K=10/depth 30 (baseline), K=5, K=8, depth 20 and depth 50.
+
+| Config (dev) | Faithfulness | Factual correctness | Context recall | Hit@K | Behaviour OK | Median latency |
+|---|---:|---:|---:|---:|---:|---:|
+| **K=10, depth 30 (kept)** | **0.750** | **0.529** | 0.792 | 0.750 | **8/9** | 11.4 s |
+| K=5 | 0.708 | 0.440 | 0.833 | 0.625 | 7/9 | 5.8 s |
+| K=8 | 0.637 | 0.476 | 0.833 | 0.750 | 8/9 | 8.1 s |
+| depth 20 | 0.750 | 0.459 | 0.792 | 0.750 | 8/9 | 8.2 s |
+| depth 50 | 0.722 | 0.512 | 0.792 | 0.750 | 5/9 | 11.4 s |
+
+Hit@K uses the 8 questions with gold evidence; Behaviour OK uses all 9 and is a deterministic proxy (citation, key points, abstention), not proof of legal correctness.
+
+No alternative met the pre-declared selection rule, so the Task 1/2 configuration is kept; a
+retrieval-only held-out check agreed. Main weaknesses: UDHR article lookups and paraphrases that
+retrieval misses (chunks carry no title/article boundaries), one confident wrong answer (T3-13),
+missing `[S#]` citations and excessive abstention on a partial question. Ragas scores come from
+the same model family as the generator and are indicative only.
+
+See [Evaluation Report](evaluation/results/evaluation_report.md) and [evaluation/README.md](evaluation/README.md).
+
+**Monitoring.** Every chat request is logged locally to `monitoring/rag_requests.jsonl`
+(latency, tokens, citation counts, errors; **no question/answer text** unless
+`RAG_MONITORING_STORE_TEXT=1`). Disable it with `RAG_MONITORING=0`. The app has a
+**Monitoring** page (request count, error rate, mean/median/P95 latency, recent requests and the
+latest evaluation summary).
+
 ## Repository Structure
 
 ```text
@@ -116,8 +148,12 @@ human-rights-rag/
 ├── hybrid_retriever.py           # Five retrieval methods and RRF
 ├── reranker.py                   # Optional experimental reranker
 ├── prompt_strategies.py           # Five prompting strategies
-├── rag_chain.py                   # Local RAG generation
-├── app.py                         # Streamlit interface
+├── rag_config.py                  # Central application settings (Task 3)
+├── rag_chain.py                   # Local RAG generation (retrieve_passages / generate_answer / run_rag_query)
+├── monitoring.py                  # Local request monitoring, text-free by default (Task 3)
+├── app.py                         # Streamlit entry point (Chat + Monitoring pages)
+├── app_pages/                     # chat.py and monitoring.py pages
+├── evaluation/                    # Task 3 dataset, Ragas evaluation scripts, results and report
 ├── evaluate_retrieval.py          # Initial retrieval experiments
 ├── evaluate_advanced_retrieval.py # Chunking and reranking experiments
 ├── evaluate_prompts.py            # Prompt experiments
@@ -192,7 +228,7 @@ streamlit run app.py
 
 Open http://localhost:8501 in your browser.
 
-If Ollama fails to initialize CUDA, test the model independently using `ollama run qwen2.5-coder:7b`. A smaller context window or CPU execution may help diagnose the issue. Verify that the full input fits before changing the context window; such changes differ from the benchmark settings.
+If Ollama fails to initialize CUDA, test the model independently using `ollama run qwen2.5-coder:7b`. A smaller context window or CPU execution may help diagnose the issue. Verify that the full input fits before changing the context window; such changes differ from the benchmark settings. The application and the Task 3 evaluation use `num_ctx=8192` (`rag_config.py`); the Task 2 prompt experiments used 16384.
 
 ## Reproduce the Experiments
 
@@ -205,6 +241,11 @@ python evaluate_advanced_retrieval.py --mode all
 
 # Prompt experiments using fixed contexts (requires Ollama, not ChromaDB)
 python evaluate_prompts.py
+
+# Task 3: end-to-end Ragas evaluation (see evaluation/README.md for one-time setup)
+python evaluation/evaluate_application.py generate --configs A --split all
+python evaluation/evaluate_application.py ragas --configs A --split all
+python evaluation/evaluate_application.py report
 ```
 
 Advanced retrieval runs are saved under `advanced_retrieval_runs/`; prompt runs are saved under `prompt_runs/`. After reviewing the generated answers against their supplied passages and completing `prompt_review.csv`, aggregate the scores:

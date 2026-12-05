@@ -1,0 +1,9 @@
+# Local Ragas judge model for Task 3.
+# Same weights as qwen2.5-coder:7b; only the context window and sampling are fixed.
+# Reason: Ollama's OpenAI-compatible endpoint (/v1) ignores per-request num_ctx,
+# and on this 4 GB GPU the default context is 4096, which silently truncated
+# long judge prompts during the smoke test.
+FROM qwen2.5-coder:7b
+PARAMETER num_ctx 8192
+PARAMETER temperature 0
+PARAMETER seed 42
