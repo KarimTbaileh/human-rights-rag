@@ -22,7 +22,7 @@ import re
 from collections import defaultdict
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
-from hybrid_retriever import setup_hybrid_retriever, CustomHybridRetriever, tokenize, chunk_key
+from src.retrieval.hybrid_retriever import setup_hybrid_retriever, CustomHybridRetriever, tokenize, chunk_key
 ACR={'UDHR':'Universal Declaration of Human Rights','ICCPR':'International Covenant on Civil and Political Rights',
      'ICESCR':'International Covenant on Economic Social and Cultural Rights','CRC':'Convention on the Rights of the Child',
      'CEDAW':'Convention on the Elimination of All Forms of Discrimination against Women',

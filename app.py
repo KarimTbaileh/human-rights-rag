@@ -18,9 +18,12 @@ page = st.navigation([
         default=True,
         help="Ask questions about international human rights documents and inspect the cited sources.",
     ),
+    # File name differs from the root monitoring.py module to avoid an import collision;
+    # url_path keeps the page at /monitoring as before.
     st.Page(
-        "app_pages/monitoring.py",
+        "app_pages/monitoring_dashboard.py",
         title="Monitoring",
+        url_path="monitoring",
         icon=":material/monitoring:",
         help="Request count, error rate and latency from the local log, plus the latest offline evaluation results.",
     ),

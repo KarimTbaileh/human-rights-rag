@@ -2,29 +2,15 @@
 now using the shared run_rag_query() pipeline, rag_config settings and local monitoring)."""
 import streamlit as st
 
-from hybrid_retriever import (
-    setup_hybrid_retriever,
-    CustomHybridRetriever
-)
-from monitoring import record_request, store_text
-from rag_chain import setup_rag_chain, run_rag_query
-from rag_config import DEFAULT_SETTINGS as SETTINGS
+from src.core.monitoring import record_request, store_text
+from src.core.rag_config import DEFAULT_SETTINGS as SETTINGS
+from src.generation.rag_chain import build_pipeline, describe_settings, run_rag_query
 
 
-# Initialize RAG Pipeline
+# Initialize RAG Pipeline once per server process (embeddings, Chroma, BM25, Ollama client)
 @st.cache_resource
 def init_rag_system():
-
-    bm25, vector_retriever = setup_hybrid_retriever()
-
-    hybrid_retriever = CustomHybridRetriever(
-        bm25,
-        vector_retriever
-    )
-
-    llm, prompt = setup_rag_chain(settings=SETTINGS)
-
-    return hybrid_retriever, llm, prompt
+    return build_pipeline(SETTINGS)
 
 
 with st.spinner("Initializing Local RAG Pipeline & Loading Models..."):
@@ -67,16 +53,17 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 🛠️ System Architecture")
 
+    labels = describe_settings(SETTINGS)
     st.info(
         "**Backend:** Local RAG Pipeline\n\n"
         "• **Vector Store:** ChromaDB\n\n"
-        "• **Retrieval:** Hybrid (BM25 + Dense)\n\n"
-        "• **Fusion Algorithm:** RRF\n\n"
-        f"• **Top-K:** {SETTINGS.top_k} (candidate depth {SETTINGS.fetch_k})\n\n"
-        f"• **Reranking:** {'Enabled' if SETTINGS.rerank else 'Disabled'}\n\n"
-        "• **Prompt Strategy:** Strict JSON\n\n"
-        "• **Source Citations:** Enabled\n\n"
-        f"• **LLM:** Ollama ({SETTINGS.model_name})"
+        f"• **Retrieval:** {labels['retrieval']}\n\n"
+        f"• **Fusion Algorithm:** {labels['fusion']}\n\n"
+        f"• **Top-K:** {labels['top_k']}\n\n"
+        f"• **Reranking:** {labels['reranking']}\n\n"
+        f"• **Prompt Strategy:** {labels['prompt_strategy']}\n\n"
+        f"• **Source Citations:** {labels['citations']}\n\n"
+        f"• **LLM:** {labels['llm']}"
     )
 
     st.markdown("---")
@@ -85,7 +72,7 @@ with st.sidebar:
     st.info(
         f"• **Chunk Size:** {SETTINGS.chunk_size} characters\n\n"
         f"• **Chunk Overlap:** {SETTINGS.chunk_overlap} characters\n\n"
-        "• **Context Format:** Structured JSON"
+        f"• **Context Format:** {labels['context_format']}"
     )
 
     st.caption(

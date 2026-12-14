@@ -25,8 +25,8 @@ sys.path[:0] = [str(ROOT), str(EVAL_DIR)]
 
 import evaluation_metrics as em                                  # noqa: E402
 from evaluate_application import CONFIGS, load_cases, write_csv  # noqa: E402
-from hybrid_retriever import CustomHybridRetriever, setup_hybrid_retriever  # noqa: E402
-from rag_chain import retrieve_passages                          # noqa: E402
+from src.retrieval.hybrid_retriever import CustomHybridRetriever, setup_hybrid_retriever  # noqa: E402
+from src.generation.rag_chain import retrieve_passages                          # noqa: E402
 
 
 def main():

@@ -52,7 +52,7 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(EVAL_DIR))
 
-from rag_config import RAGSettings  # noqa: E402
+from src.core.rag_config import RAGSettings  # noqa: E402
 import evaluation_metrics as em     # noqa: E402
 
 CACHE_DIR = EVAL_DIR / 'cache'
@@ -205,8 +205,8 @@ def with_retries(func, attempts=3, wait_s=15):
 
 
 def stage_generate(config_keys, cases, num_gpu=None):
-    from hybrid_retriever import setup_hybrid_retriever, CustomHybridRetriever
-    from rag_chain import setup_rag_chain, retrieve_passages, generate_answer
+    from src.retrieval.hybrid_retriever import setup_hybrid_retriever, CustomHybridRetriever
+    from src.generation.rag_chain import setup_rag_chain, retrieve_passages, generate_answer
 
     done = {r['run_key'] for r in read_jsonl(RUNS_FILE) if not r.get('error')}
     generations = {g['gen_key']: g for g in read_jsonl(GEN_FILE) if not g.get('error')}

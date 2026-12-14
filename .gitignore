@@ -39,3 +39,7 @@ Thumbs.db
 monitoring/
 *.jsonl
 evaluation/cache/
+
+# Test / lint tool caches
+.pytest_cache/
+.ruff_cache/

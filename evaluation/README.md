@@ -27,7 +27,7 @@ question -> CustomHybridRetriever (dense + BM25, RRF) -> strict JSON prompt
 ```
 
 `evaluate_application.py` imports the project's own `retrieve_passages()` and
-`generate_answer()` from `rag_chain.py` (the same functions the Streamlit app uses
+`generate_answer()` from `src/generation/rag_chain.py` (the same functions the Streamlit app uses
 through `run_rag_query()`), so the evaluation measures the application, not a copy.
 
 | Metric | Type | Notes |

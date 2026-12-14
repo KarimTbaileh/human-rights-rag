@@ -1,5 +1,7 @@
 # Human Rights RAG — Prompt Experiment
 
+> **Note (repository reorganization):** this protocol is kept as written for Task 2. The files it names have moved: `evaluate_prompts.py` and `summarize_prompt_review.py` are now in `scripts/` (run `python -m scripts.evaluate_prompts` and `python -m scripts.summarize_prompt_review prompt_runs/<run-folder>` from the repository root), and `prompt_strategies.py` / `rag_chain.py` are in `src/generation/`. `prompt_cases.json` is unchanged at the root. See `docs/project_structure.md`.
+
 ## Setup
 Copy the Python files and `prompt_cases.json` into the project root. Use the existing Python environment and local Ollama model. Run `ollama list` and then `python evaluate_prompts.py`. If necessary, start Ollama or pull `qwen2.5-coder:7b`. The experiment does not require ChromaDB or network retrieval because it replays the actual 80 passages exported from the prior 1500/300, Hybrid RRF, K=10, before-reranking experiment. The four controlled stress cases are explicitly identified in the JSON. They are not new retrieval results.
 
